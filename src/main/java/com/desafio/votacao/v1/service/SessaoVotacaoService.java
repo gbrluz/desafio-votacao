@@ -2,16 +2,18 @@ package com.desafio.votacao.v1.service;
 
 import com.desafio.votacao.domain.dto.SessaoRequest;
 import com.desafio.votacao.domain.dto.SessaoResponse;
+import com.desafio.votacao.domain.exception.ConflitoException;
+import com.desafio.votacao.domain.exception.RecursoNaoEncontradoException;
 import com.desafio.votacao.domain.model.Pauta;
 import com.desafio.votacao.domain.model.SessaoVotacao;
 import com.desafio.votacao.domain.repository.PautaRepository;
 import com.desafio.votacao.domain.repository.SessaoVotacaoRepository;
-import org.springframework.http.HttpStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
 
+@Slf4j
 @Service
 public class SessaoVotacaoService {
 
@@ -28,10 +30,10 @@ public class SessaoVotacaoService {
 
     public SessaoResponse abrir(Long pautaId, SessaoRequest request) {
         Pauta pauta = pautaRepository.findById(pautaId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pauta nao encontrada"));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pauta nao encontrada"));
 
         if (sessaoRepository.existsByPautaId(pautaId)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ja existe sessao para esta pauta");
+            throw new ConflitoException("Ja existe sessao para esta pauta");
         }
 
         int minutos = (request != null && request.duracaoEmMinutos() != null)
@@ -44,6 +46,8 @@ public class SessaoVotacaoService {
         sessao.setAbertaEm(agora);
         sessao.setFechaEm(agora.plusMinutes(minutos));
 
-        return SessaoResponse.de(sessaoRepository.save(sessao));
+        SessaoVotacao salva = sessaoRepository.save(sessao);
+        log.info("Sessao aberta: pautaId={}, duracaoMin={}, fechaEm={}", pautaId, minutos, salva.getFechaEm());
+        return SessaoResponse.de(salva);
     }
 }

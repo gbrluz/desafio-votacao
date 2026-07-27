@@ -1,13 +1,14 @@
 package com.desafio.votacao.v1.service;
 
 import com.desafio.votacao.domain.dto.ResultadoResponse;
+import com.desafio.votacao.domain.exception.RecursoNaoEncontradoException;
 import com.desafio.votacao.domain.model.OpcaoVoto;
 import com.desafio.votacao.domain.repository.PautaRepository;
 import com.desafio.votacao.domain.repository.VotoRepository;
-import org.springframework.http.HttpStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
+@Slf4j
 @Service
 public class ResultadoService {
 
@@ -22,12 +23,13 @@ public class ResultadoService {
 
     public ResultadoResponse apurar(Long pautaId) {
         if (!pautaRepository.existsById(pautaId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Pauta nao encontrada");
+            throw new RecursoNaoEncontradoException("Pauta nao encontrada");
         }
 
         long totalSim = votoRepository.countByPautaIdAndOpcao(pautaId, OpcaoVoto.SIM);
         long totalNao = votoRepository.countByPautaIdAndOpcao(pautaId, OpcaoVoto.NAO);
 
+        log.info("Resultado apurado: pautaId={}, sim={}, nao={}", pautaId, totalSim, totalNao);
         return ResultadoResponse.de(pautaId, totalSim, totalNao);
     }
 }
